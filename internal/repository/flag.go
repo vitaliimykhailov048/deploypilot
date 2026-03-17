@@ -13,7 +13,10 @@ import (
 	"github.com/vitaliimykhailov048/deploypilot/internal/model"
 )
 
-const pgUniqueViolation = "23505"
+const (
+	pgUniqueViolation     = "23505"
+	pgForeignKeyViolation = "23503"
+)
 
 type FlagRepo struct {
 	pool *pgxpool.Pool
@@ -149,6 +152,10 @@ func (r *FlagRepo) SetEnv(ctx context.Context, key, environment string, enabled 
 	err := r.pool.QueryRow(ctx, q, key, environment, enabled).Scan(&e.Environment, &e.Enabled, &e.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			return model.FlagEnv{}, model.ErrNotFound
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolation {
 			return model.FlagEnv{}, model.ErrNotFound
 		}
 		return model.FlagEnv{}, fmt.Errorf("upsert env: %w", err)
