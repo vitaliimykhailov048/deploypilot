@@ -7,6 +7,9 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/vitaliimykhailov048/deploypilot/internal/metrics"
 )
 
 type Deps struct {
@@ -23,9 +26,11 @@ func NewRouter(d Deps) http.Handler {
 	r.Use(requestLogger(d.Logger))
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(15 * time.Second))
+	r.Use(metrics.Middleware(routeOf))
 
 	r.Get("/healthz", d.Health.Live)
 	r.Get("/readyz", d.Health.Ready)
+	r.Method(http.MethodGet, "/metrics", promhttp.Handler())
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Route("/flags", func(r chi.Router) {
@@ -40,4 +45,11 @@ func NewRouter(d Deps) http.Handler {
 	})
 
 	return r
+}
+
+func routeOf(r *http.Request) string {
+	if rc := chi.RouteContext(r.Context()); rc != nil && rc.RoutePattern() != "" {
+		return rc.RoutePattern()
+	}
+	return r.URL.Path
 }

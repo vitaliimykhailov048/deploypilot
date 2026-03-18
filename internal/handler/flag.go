@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/vitaliimykhailov048/deploypilot/internal/metrics"
 	"github.com/vitaliimykhailov048/deploypilot/internal/model"
 )
 
@@ -122,8 +123,14 @@ func (h *FlagHandler) GetEnv(w http.ResponseWriter, r *http.Request) {
 	env := chi.URLParam(r, "env")
 	enabled, err := h.Service.Resolve(r.Context(), key, env)
 	if err != nil {
+		metrics.FlagResolutions.WithLabelValues(env, "error").Inc()
 		h.writeServiceError(w, err)
 		return
+	}
+	if enabled {
+		metrics.FlagResolutions.WithLabelValues(env, "enabled").Inc()
+	} else {
+		metrics.FlagResolutions.WithLabelValues(env, "disabled").Inc()
 	}
 	writeJSON(w, http.StatusOK, resolveResponse{Key: key, Environment: env, Enabled: enabled})
 }
