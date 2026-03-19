@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: deploypilot
+      POSTGRES_PASSWORD: deploypilot
+      POSTGRES_DB: deploypilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations/0001_create_flags.up.sql:/docker-entrypoint-initdb.d/0001_create_flags.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deploypilot -d deploypilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://deploypilot:deploypilot@db:5432/deploypilot?sslmode=disable
+      HTTP_ADDR: ":8080"
+      LOG_LEVEL: info
+      APP_ENV: docker
+      ADMIN_TOKEN: change-me
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
