@@ -70,7 +70,8 @@ func run() error {
 			Service: svc,
 			Logger:  log,
 		},
-		Health: &handler.HealthHandler{DB: repo},
+		Health:     &handler.HealthHandler{DB: repo},
+		AdminToken: cfg.AdminToken,
 	})
 
 	srv := &http.Server{

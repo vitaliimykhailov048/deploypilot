@@ -14,6 +14,7 @@ type Config struct {
 	LogLevel        string
 	Env             string
 	ShutdownTimeout time.Duration
+	AdminToken      string
 }
 
 func Load() (Config, error) {
@@ -23,6 +24,7 @@ func Load() (Config, error) {
 		LogLevel:        env("LOG_LEVEL", "info"),
 		Env:             env("APP_ENV", "dev"),
 		ShutdownTimeout: 15 * time.Second,
+		AdminToken:      os.Getenv("ADMIN_TOKEN"),
 	}
 
 	if cfg.DatabaseURL == "" {

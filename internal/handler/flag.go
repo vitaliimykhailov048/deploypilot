@@ -135,6 +135,31 @@ func (h *FlagHandler) GetEnv(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resolveResponse{Key: key, Environment: env, Enabled: enabled})
 }
 
+// AdminReset clears any per-env override for a flag, falling back to default.
+func (h *FlagHandler) AdminReset(w http.ResponseWriter, r *http.Request) {
+	key := chi.URLParam(r, "key")
+	env := r.URL.Query().Get("env")
+	if env == "" {
+		writeError(w, http.StatusBadRequest, "env query param required")
+		return
+	}
+	f, err := h.Service.Get(r.Context(), key)
+	if err != nil {
+		h.writeServiceError(w, err)
+		return
+	}
+	if _, err := h.Service.SetEnv(r.Context(), key, env, f.DefaultEnabled); err != nil {
+		h.writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"key":         key,
+		"environment": env,
+		"enabled":     f.DefaultEnabled,
+		"reset":       true,
+	})
+}
+
 func (h *FlagHandler) writeServiceError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, model.ErrNotFound):

@@ -13,9 +13,10 @@ import (
 )
 
 type Deps struct {
-	Logger *slog.Logger
-	Flags  *FlagHandler
-	Health *HealthHandler
+	Logger     *slog.Logger
+	Flags      *FlagHandler
+	Health     *HealthHandler
+	AdminToken string
 }
 
 func NewRouter(d Deps) http.Handler {
@@ -42,6 +43,11 @@ func NewRouter(d Deps) http.Handler {
 			r.Get("/{key}/environments/{env}", d.Flags.GetEnv)
 			r.Put("/{key}/environments/{env}", d.Flags.SetEnv)
 		})
+	})
+
+	r.Route("/admin", func(r chi.Router) {
+		r.Use(adminAuth(d.AdminToken))
+		r.Post("/flags/{key}/reset", d.Flags.AdminReset)
 	})
 
 	return r
